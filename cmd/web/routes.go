@@ -1,6 +1,10 @@
 package main
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/justinas/alice"
+)
 
 // The routes() method returns a servemux containing our application routes.
 // Update the signature for the routes() method so that it returns a
@@ -18,5 +22,6 @@ func (app *application) routes() http.Handler {
 	// Pass the servemux as the 'next' parameter to the secureHeaders middleware.
 	// Because secureHeaders is just a function, and the function returns a
 	// http.Handler we don't need to do anything else.
-	return secureHeaders(mux)
+	//return app.recoverPanicMiddleware(app.logRequestMiddleware(secureHeadersMiddlerware(mux)))
+	return alice.New(app.recoverPanicMiddleware, app.logRequestMiddleware, secureHeadersMiddlerware).Then(mux)
 }
