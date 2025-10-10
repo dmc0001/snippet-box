@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 
+	"github.com/julienschmidt/httprouter"
 	"github.com/justinas/alice"
 )
 
@@ -28,5 +29,5 @@ func (app *application) routes() http.Handler {
 	// Because secureHeaders is just a function, and the function returns a
 	// http.Handler we don't need to do anything else.
 	//return app.recoverPanicMiddleware(app.logRequestMiddleware(secureHeadersMiddlerware(mux)))
-	return alice.New(app.recoverPanicMiddleware, app.logRequestMiddleware, secureHeadersMiddlerware).Then(mux)
+	return standard.Then(router)
 }
