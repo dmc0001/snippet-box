@@ -3,7 +3,6 @@ package main
 import (
 	"net/http"
 
-	"github.com/julienschmidt/httprouter" // New import
 	"github.com/justinas/alice"
 )
 
@@ -25,6 +24,9 @@ func (app *application) routes() http.Handler {
 	// Create the middleware chain as normal.
 	standard := alice.New(app.recoverPanicMiddleware, app.logRequestMiddleware, secureHeadersMiddlerware)
 
-	// Wrap the router with the middleware and return it as normal.
-	return standard.Then(router)
+	// Pass the servemux as the 'next' parameter to the secureHeaders middleware.
+	// Because secureHeaders is just a function, and the function returns a
+	// http.Handler we don't need to do anything else.
+	//return app.recoverPanicMiddleware(app.logRequestMiddleware(secureHeadersMiddlerware(mux)))
+	return alice.New(app.recoverPanicMiddleware, app.logRequestMiddleware, secureHeadersMiddlerware).Then(mux)
 }

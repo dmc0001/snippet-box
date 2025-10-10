@@ -6,62 +6,46 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/julienschmidt/httprouter"
 	"snippetbox.alexedwards.net/internal/models"
 )
 
 func (app *application) notFound(w http.ResponseWriter) {
+	w.WriteHeader(http.StatusNotFound)
 	http.Error(w, "Snippet not found", http.StatusNotFound)
 }
 
 func (app *application) serverError(w http.ResponseWriter) {
+	w.WriteHeader(http.StatusInternalServerError)
 	http.Error(w, "Server Error", http.StatusInternalServerError)
 }
-func (app *application) clientError(w http.ResponseWriter) {
-	http.Error(w, "Bad data", http.StatusBadRequest)
-}
 
-func (app *application) snippetCreatePost(w http.ResponseWriter, r *http.Request) {
-	// First we call r.ParseForm() which adds any data in POST request bodies
-	// to the r.PostForm map. This also works in the same way for PUT and PATCH
-	// requests. If there are any errors, we use our app.ClientError() helper to
-	// send a 400 Bad Request response to the user.
-	err := r.ParseForm()
-	if err != nil {
-		app.clientError(w)
+func (app *application) createSnippet(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+
+		w.Header().Set("Allow", "POST")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	//w.Header().Set("Content-Type", "application/json")
 
-	// Use the r.PostForm.Get() method to retrieve the title and content
-	// from the r.PostForm map.
-	title := r.PostForm.Get("title")
-	content := r.PostForm.Get("content")
+	// Create some variables holding dummy data. We'll remove these later on
+	// during the build.
+	title := "O snail"
+	content := "O snail\nClimb Mount Fuji,\nBut slowly, slowly!\n\n– Kobayashi Issa"
+	expires := 7
 
-	// The r.PostForm.Get() method always returns the form data as a *string*.
-	// However, we're expecting our expires value to be a number, and want to
-	// represent it in our Go code as an integer. So we need to manually covert
-	// the form data to an integer using strconv.Atoi(), and we send a 400 Bad
-	// Request response if the conversion fails.
-	expires, err := strconv.Atoi(r.PostForm.Get("expires"))
-	if err != nil {
-		app.clientError(w)
-		return
-	}
-
+	// Pass the data to the SnippetModel.Insert() method, receiving the
+	// ID of the new record back.
 	id, err := app.snippets.Insert(title, content, expires)
 	if err != nil {
-		app.errorLog.Fatal(err)
 		app.serverError(w)
 		return
 	}
 
-	http.Redirect(w, r, fmt.Sprintf("/snippet/view/%d", id), http.StatusSeeOther)
-}
-
-func (app *application) snippetCreate(w http.ResponseWriter, r *http.Request) {
-
-	data := app.newTemplateData()
-	app.render(w, http.StatusOK, "create.html", data)
+	// Redirect the user to the relevant page for the snippet.
+	http.Redirect(w, r, fmt.Sprintf("/snippet/view?id=%d", id), http.StatusSeeOther)
+	w.Write([]byte("Create specific snippet ..."))
 }
 
 // Change the signature of the home handler so it is defined as a method against
@@ -89,8 +73,7 @@ func (app *application) home(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *application) snippetView(w http.ResponseWriter, r *http.Request) {
-	params := httprouter.ParamsFromContext(r.Context())
-	id, err := strconv.Atoi(params.ByName("id"))
+	id, err := strconv.Atoi(r.URL.Query().Get("id"))
 	if err != nil || id < 1 {
 		app.notFound(w)
 		return
