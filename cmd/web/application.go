@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"log"
 
+	"github.com/go-playground/form/v4"
 	"snippetbox.alexedwards.net/internal/models"
 )
 
@@ -13,6 +14,7 @@ import (
 type application struct {
 	errorLog      *log.Logger
 	infoLog       *log.Logger
-	snippets      models.ISnippetModel
+	snippets      *models.SnippetModel
 	templateCache map[string]*template.Template
+	formDecoder   *form.Decoder
 }
